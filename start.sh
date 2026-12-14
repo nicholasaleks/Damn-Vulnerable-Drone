@@ -202,6 +202,12 @@ fi
 # Compose wrapper (for the selected file)
 compose() { docker compose -f "$DOCKER_COMPOSE_FILE" "$@"; }
 
+# The launch sections below pipe through `tee dvd.log`, so Compose thinks it
+# is not on a terminal and drops its per-container colors. Keep them when
+# start.sh itself is running on a terminal.
+LOG_ANSI=()
+[[ -t 1 ]] && LOG_ANSI=(--ansi always)
+
 # Download any missing images before the logged section below. Run here,
 # straight on the terminal, Docker draws one live progress bar per image;
 # inside the `| tee` block it isn't a TTY, so Docker falls back to printing a
@@ -221,7 +227,7 @@ pull_missing_images() {
   local args=()
   compose pull --help 2>/dev/null | grep -q -- '--policy' && args+=(--policy missing)
   [[ -t 1 ]] || args+=(--quiet)
-  if ! compose pull "${args[@]}"; then
+  if ! compose pull ${args[@]+"${args[@]}"}; then
     echo -e "${RED}[!] Image download failed; Docker Compose will try to build them locally instead.${NC}"
   fi
 }
@@ -370,7 +376,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
     echo -e "${CYAN}------------------------------------------------------${NC}"
 
     echo -e "${CYAN}[+] Fetching Docker Compose logs...${NC}"
-    compose logs -f "$SIM_SVC" "$CC_SVC" "$GCS_SVC"
+    compose ${LOG_ANSI[@]+"${LOG_ANSI[@]}"} logs -f "$SIM_SVC" "$CC_SVC" "$GCS_SVC"
   } 2>&1 | tee -a "$LOG_FILE"
 
 elif [[ "$wifi_simulation" == "n" ]]; then
@@ -396,7 +402,7 @@ elif [[ "$wifi_simulation" == "n" ]]; then
     echo -e "${CYAN}------------------------------------------------------${NC}"
 
     echo -e "${CYAN}[+] Fetching Docker Compose logs...${NC}"
-    compose logs -f "$SIM_SVC" "$CC_SVC" "$GCS_SVC"
+    compose ${LOG_ANSI[@]+"${LOG_ANSI[@]}"} logs -f "$SIM_SVC" "$CC_SVC" "$GCS_SVC"
   } 2>&1 | tee -a "$LOG_FILE"
 else
   echo "Invalid input for Wi-Fi selection."
