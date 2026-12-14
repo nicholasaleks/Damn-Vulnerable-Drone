@@ -106,11 +106,19 @@ RUN rm -rf /Simulator/mgmt/instance/stages.db
 
 COPY simulator/damn-vulnerable-drone.launch.py /Simulator/damn-vulnerable-drone.launch.py
 
-# The grep drops one harmless sdformat 9 warning that iris_with_ardupilot's
-# nested <include>s trigger on every start; all other Gazebo output passes.
+# The grep drops two harmless startup messages: an sdformat 9 warning from
+# iris_with_ardupilot's nested <include>s, and Gazebo's one-off pose-queue
+# warning (it publishes before gzweb connects). All other output passes.
+# The sed ends every line with an ANSI reset: Gazebo leaves each message's
+# color open until its next message, which tinted the following lines from
+# the other containers in `docker compose logs`.
+# stdbuf makes Gazebo (which inherits it) flush each line: on a pipe its
+# [Msg] lines otherwise sat in a buffer until a later warning pushed them out.
 CMD rm -rf /tmp/.X100-lock; \
     Xvfb :100 -screen 0 1600x1200x16 & \
     bash -c "source /opt/ros/foxy/setup.bash && \
-             ros2 launch /Simulator/damn-vulnerable-drone.launch.py 2>&1 | grep --line-buffered -vF 'XML Attribute[version] in element[sdf]' & \
+             stdbuf -oL ros2 launch /Simulator/damn-vulnerable-drone.launch.py 2>&1 \
+                 | grep --line-buffered -vF -e 'XML Attribute[version] in element[sdf]' -e 'Queue limit reached for topic' \
+                 | sed -u 's/$/\x1b[0m/' & \
              cd /Simulator/gzweb/gzbridge && sleep 15 && node server.js > /dev/null 2>&1 & \
              cd /Simulator/mgmt && sleep 15 && python3 app.py"
