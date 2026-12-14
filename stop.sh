@@ -28,7 +28,8 @@ is_hwsim_iface() {
 }
 
 # ───────────────────── 1. Drain Docker Compose  ───────────────────────────────
-# Same project name and compose files as start.sh, by path. A bare
+# Same compose files as start.sh, by path (the project name is also pinned
+# in the files themselves). A bare
 # `docker compose down` names the project after the current folder, so it
 # silently stopped nothing when the repo was cloned under another name or
 # stop.sh was run from elsewhere.
@@ -38,6 +39,12 @@ log "Stopping Docker Compose services..."
 for f in docker-compose.yaml docker-compose-lite.yaml; do
   docker compose -f "$SCRIPT_DIR/$f" down --remove-orphans
 done
+# Leftovers from runs under another project name (fixed container names).
+for n in flight-controller flight-controller-lite companion-computer companion-computer-lite \
+         ground-control-station ground-control-station-lite simulator simulator-lite; do
+  docker rm -f "$n" >/dev/null 2>&1 || true
+done
+docker network rm simulator >/dev/null 2>&1 || true
 ok  "Docker stack stopped"
 
 # ───────────────────── 2. Quiet networking daemons  ───────────────────────────

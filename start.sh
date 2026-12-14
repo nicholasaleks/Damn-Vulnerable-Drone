@@ -123,16 +123,19 @@ stop_all_stacks() {
   docker compose -f "$SCRIPT_DIR/docker-compose.yaml" down --remove-orphans -v || true
   docker compose -f "$SCRIPT_DIR/docker-compose-lite.yaml" down --remove-orphans -v || true
 
-  # Extra safety: remove stray containers by service label
-  local services=(
-    simulator simulator-lite
+  # Extra safety: remove leftovers from runs under another project name
+  # (older checkouts, or `docker compose up` before the compose files pinned
+  # it). Container names are fixed, so any leftover blocks a new start.
+  local names=(
+    flight-controller flight-controller-lite
     companion-computer companion-computer-lite
     ground-control-station ground-control-station-lite
+    simulator simulator-lite
   )
-  for s in "${services[@]}"; do
-    mapfile -t ids < <(docker ps -aq -f "label=com.docker.compose.service=${s}")
-    ((${#ids[@]})) && docker rm -f "${ids[@]}" >/dev/null 2>&1 || true
+  for n in "${names[@]}"; do
+    docker rm -f "$n" >/dev/null 2>&1 || true
   done
+  docker network rm simulator >/dev/null 2>&1 || true
 }
 
 clean_up_and_setup() {
