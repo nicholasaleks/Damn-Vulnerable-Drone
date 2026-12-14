@@ -269,7 +269,7 @@ Below is a high-level overview of the Damn Vulnerable Drone architecture:
 
 ### Component Versions
 
-Component versions are fixed on purpose: the lab's vulnerabilities depend on them, so rebuilding the images must not quietly pull in newer releases. Rows marked *distro* come from the Ubuntu, ROS or OSRF package repositories at build time.
+Component versions are fixed on purpose: the lab's vulnerabilities depend on them, so rebuilding the images must not quietly pull in newer releases. Rows marked *distro* come from the Ubuntu or ROS package repositories at build time.
 
 | Component | Version | Container | Set in |
 |---|---|---|---|
@@ -281,13 +281,10 @@ Component versions are fixed on purpose: the lab's vulnerabilities depend on the
 | MAVSDK (Python) | 4.0.0 | Ground Control Station | `ground-control-station/Dockerfile` |
 | mavlink-router | v4 | Companion Computer | `companion-computer/Dockerfile` |
 | MAVROS | 2.17.0 | Companion Computer | distro (ROS 2 Humble) |
-| ROS 2 | Humble (Companion Computer), Foxy (Simulator) | Companion Computer, Simulator | distro |
-| Cyclone DDS | 0.10.5 (Humble), 0.7.0 (Foxy) | Companion Computer, Simulator | distro |
+| ROS 2 | Humble | Companion Computer | distro |
+| Cyclone DDS | 0.10.5 | Companion Computer | distro |
 | GStreamer + RTSP server | 1.20.1 | Companion Computer | distro |
-| Gazebo Classic | 11.15.1 | Simulator | distro (OSRF) |
-| ArduPilot Gazebo plugin | DVD fork, commit `c292fac` | Simulator | `simulator/Dockerfile` (`ARDUPILOT_GAZEBO_REF`) |
-| gzweb | 1.4.0 (vendored) | Simulator | `simulator/gzweb/` |
-| Base OS | Ubuntu 22.04 (Flight Controller, Companion Computer), 24.04 (Ground Control Station), 20.04 (Simulator) | All | Dockerfiles |
+| Base OS | Ubuntu 22.04 (Flight Controller, Companion Computer), 24.04 (Ground Control Station) | Flight Controller, Companion Computer, Ground Control Station | Dockerfiles |
 
 ## Flight States
 
