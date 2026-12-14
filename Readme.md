@@ -183,6 +183,15 @@ docker compose -f docker-compose.yaml build
 docker compose -f docker-compose-lite.yaml build
 ```
 
+**Custom ArduPilot firmware**: the flight controller compiles ArduPilot from source while the image builds; no firmware source or binary is stored in this repository. To try a different version or your own modified firmware, push it to an ArduPilot fork and pass the repository and commit as build arguments:
+```
+docker build -f flight-controller/Dockerfile \
+  --build-arg ARDUPILOT_REPO=https://github.com/<you>/ardupilot.git \
+  --build-arg ARDUPILOT_REF=<commit-sha> \
+  -t n1ckaleks/damn-vulnerable-drone-flight-controller:latest .
+```
+Both default to the firmware listed in [Component Versions](#component-versions) (upstream ArduPilot, commit `865cffa`). Tag the result as `n1ckaleks/damn-vulnerable-drone-flight-controller-lite:latest` instead to use it in lite mode.
+
 ## Operating Damn Vulnerable Drone
 
 Damn Vulnerable Drone includes three useful bash scripts which will help you manage the state of your simulator.
@@ -258,6 +267,28 @@ Below is a high-level overview of the Damn Vulnerable Drone architecture:
 | Simulator            | Gazebo provides a richly detailed 3D world where the physics of drone flight are accurately modeled. This allows for realistic simulations of how the drone would react to control inputs and environmental factors. It’s here that the rotors spin, and the virtual drone takes to the skies, all under the watchful control of the Simulator Management Web Console. Warning: Try not to target the simulator directly as this may break the Damn Vulnerable Drone | 10.13.0.5 | -              |
 
 
+### Component Versions
+
+Component versions are fixed on purpose: the lab's vulnerabilities depend on them, so rebuilding the images must not quietly pull in newer releases. Rows marked *distro* come from the Ubuntu, ROS or OSRF package repositories at build time.
+
+| Component | Version | Container | Set in |
+|---|---|---|---|
+| ArduPilot (ArduCopter SITL) | 4.4.4 (commit `865cffa`, `Copter-4.4` branch) | Flight Controller | `flight-controller/Dockerfile` (`ARDUPILOT_REPO`, `ARDUPILOT_REF`) |
+| MAVLink | MAVLink 2, ArduPilot `ardupilotmega` dialect | All | via pymavlink |
+| pymavlink | 2.4.50 | Flight Controller, Companion Computer, Ground Control Station | Dockerfiles |
+| QGroundControl | v5.1.4 (official AppImage, SHA-256 verified) | Ground Control Station | `ground-control-station/Dockerfile` (`QGC_VERSION`) |
+| MAVProxy | 1.8.74 | Companion Computer, Ground Control Station | Dockerfiles |
+| MAVSDK (Python) | 4.0.0 | Ground Control Station | `ground-control-station/Dockerfile` |
+| mavlink-router | v4 | Companion Computer | `companion-computer/Dockerfile` |
+| MAVROS | 2.17.0 | Companion Computer | distro (ROS 2 Humble) |
+| ROS 2 | Humble (Companion Computer), Foxy (Simulator) | Companion Computer, Simulator | distro |
+| Cyclone DDS | 0.10.5 (Humble), 0.7.0 (Foxy) | Companion Computer, Simulator | distro |
+| GStreamer + RTSP server | 1.20.1 | Companion Computer | distro |
+| Gazebo Classic | 11.15.1 | Simulator | distro (OSRF) |
+| ArduPilot Gazebo plugin | DVD fork, commit `c292fac` | Simulator | `simulator/Dockerfile` (`ARDUPILOT_GAZEBO_REF`) |
+| gzweb | 1.4.0 (vendored) | Simulator | `simulator/gzweb/` |
+| Base OS | Ubuntu 22.04 (Flight Controller, Companion Computer), 24.04 (Ground Control Station), 20.04 (Simulator) | All | Dockerfiles |
+
 ## Flight States
 
 The Damn Vulnerable Drone has a range of flight states. Each flight state can be trigger by clicking on their buttons in the UI (http://localhost:8000). The ability to simulate these various flight states allows users to test and exploit different aspects of the drones operations. By clicking these states, you are essentially triggering the GCS to issue commands to the drone.
@@ -308,10 +339,6 @@ Each of the attack scenarios have detailed documentation which outlines what the
 
 
 # Screenshots
-
-<p align="center">
-  <img src="https://github.com/nicholasaleks/Damn-Vulnerable-Drone/blob/master/simulator/mgmt/static/images/a43dbcd7-10b0-4f7a-b920-5925bac59642.gif?raw=true" alt="Damn Vulnerable Drone Demo"/>
-</p>
 
 <p>
   <img src="https://github.com/nicholasaleks/Damn-Vulnerable-Drone/blob/master/simulator/mgmt/static/images/Damn-Vulnerable-Drone-Interface.png?raw=true" alt="Damn Vulnerable Drone Interface"/>
