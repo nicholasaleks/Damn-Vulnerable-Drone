@@ -17,42 +17,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # One build per Dockerfile. FC, CC and GCS are identical in full and
+        # lite mode, so each is pushed under both Docker Hub names.
         include:
-          # ───── full images ─────
-          - name: damn-vulnerable-drone-companion-computer
-            context: .
-            file: companion-computer/Dockerfile
-            platforms: linux/amd64,linux/arm64
-          - name: damn-vulnerable-drone-flight-controller
-            context: .
-            file: flight-controller/Dockerfile
-            platforms: linux/amd64,linux/arm64
-          - name: damn-vulnerable-drone-ground-control-station
-            context: .
-            file: ground-control-station/Dockerfile
-            platforms: linux/amd64,linux/arm64
-          - name: damn-vulnerable-drone-simulator
-            context: .
-            file: simulator/Dockerfile
-            platforms: linux/amd64,linux/arm64
-
-          # Push to separate "-lite" repos
-          - name: damn-vulnerable-drone-companion-computer-lite
-            context: .
-            file: companion-computer/lite/Dockerfile
-            platforms: linux/amd64,linux/arm64
-          - name: damn-vulnerable-drone-flight-controller-lite
-            context: .
-            file: flight-controller/lite/Dockerfile
-            platforms: linux/amd64,linux/arm64
-          - name: damn-vulnerable-drone-ground-control-station-lite
-            context: .
-            file: ground-control-station/lite/Dockerfile
-            platforms: linux/amd64,linux/arm64
-          - name: damn-vulnerable-drone-simulator-lite
-            context: .
-            file: simulator/lite/Dockerfile
-            platforms: linux/amd64,linux/arm64
+          - file: flight-controller/Dockerfile
+            names: damn-vulnerable-drone-flight-controller damn-vulnerable-drone-flight-controller-lite
+          - file: companion-computer/Dockerfile
+            names: damn-vulnerable-drone-companion-computer damn-vulnerable-drone-companion-computer-lite
+          - file: ground-control-station/Dockerfile
+            names: damn-vulnerable-drone-ground-control-station damn-vulnerable-drone-ground-control-station-lite
+          - file: simulator/Dockerfile
+            names: damn-vulnerable-drone-simulator
+          - file: simulator/lite/Dockerfile
+            names: damn-vulnerable-drone-simulator-lite
 
     steps:
       # ──────────────────────────────────────────────────────────────
@@ -76,27 +53,37 @@ jobs:
       # ──────────────────────────────────────────────────────────────
       #  build-time metadata  → gives us :master / :vX.Y.Z / :sha-xxx
       # ──────────────────────────────────────────────────────────────
+      - name: Image list
+        id: imgs
+        run: |
+          {
+            echo "list<<EOF"
+            for n in ${{ matrix.names }}; do echo "${{ env.REGISTRY }}/${{ env.USERNAME }}/$n"; done
+            echo "EOF"
+            echo "first=${{ env.REGISTRY }}/${{ env.USERNAME }}/$(echo ${{ matrix.names }} | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.USERNAME }}/${{ matrix.name }}
+          images: ${{ steps.imgs.outputs.list }}
 
       # ──────────────────────────────────────────────────────────────
       #  build & push the multi-arch image (all tags from meta)
       # ──────────────────────────────────────────────────────────────
-      - name: Build & push ${{ matrix.name }}
+      - name: Build & push ${{ matrix.file }}
         id: build
         uses: docker/build-push-action@v5
         with:
-          context:    ${{ matrix.context }}
+          context:    .
           file:       ${{ matrix.file }}
-          platforms:  ${{ matrix.platforms }}
+          platforms:  linux/amd64,linux/arm64
           push:       true
           tags:       ${{ steps.meta.outputs.tags }}
           labels:     ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.USERNAME }}/${{ matrix.name }}:buildcache
-          cache-to:   type=registry,ref=${{ env.REGISTRY }}/${{ env.USERNAME }}/${{ matrix.name }}:buildcache,mode=max,ignore-error=true
+          cache-from: type=registry,ref=${{ steps.imgs.outputs.first }}:buildcache
+          cache-to:   type=registry,ref=${{ steps.imgs.outputs.first }}:buildcache,mode=max,ignore-error=true
 
       # ──────────────────────────────────────────────────────────────
       #  add / refresh the :latest tag **only for master branch**
@@ -106,6 +93,8 @@ jobs:
         if: github.ref == 'refs/heads/master'
         run: |
           set -eux
-          docker buildx imagetools create \
-            --tag ${{ env.REGISTRY }}/${{ env.USERNAME }}/${{ matrix.name }}:latest \
-            ${{ env.REGISTRY }}/${{ env.USERNAME }}/${{ matrix.name }}:master
+          for n in ${{ matrix.names }}; do
+            docker buildx imagetools create \
+              --tag ${{ env.REGISTRY }}/${{ env.USERNAME }}/$n:latest \
+              ${{ env.REGISTRY }}/${{ env.USERNAME }}/$n:master
+          done

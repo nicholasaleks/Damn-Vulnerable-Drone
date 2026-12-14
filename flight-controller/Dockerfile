@@ -1,67 +1,65 @@
-# FLIGHT CONTROL UNIT CONTAINER
+# FLIGHT CONTROL UNIT CONTAINER (shared by full and lite mode)
+#
+# Stage 1 compiles the pinned ArduCopter SITL binary; stage 2 ships only that
+# binary plus Tools/autotest and the ArduCopter vehicle dir (what
+# sim_vehicle.py --no-rebuild needs). The
+# source tree, submodules and toolchain never reach the final image.
+
+# Pinned ArduPilot commit: tip of the Copter-4.4 branch that every published
+# DVD image to date was built from. Change deliberately — the vulnerable
+# behaviour of the lab depends on this firmware.
+#
+# To build modified firmware, push the change to an ArduPilot fork and point
+# both args at it (no Dockerfile edit needed), e.g.
+#   docker build -f flight-controller/Dockerfile \
+#     --build-arg ARDUPILOT_REPO=https://github.com/<you>/ardupilot.git \
+#     --build-arg ARDUPILOT_REF=<commit> .
+ARG ARDUPILOT_REPO=https://github.com/ArduPilot/ardupilot.git
+ARG ARDUPILOT_REF=865cffa5f2a850f892ab43def2d4ad21b8a9adca
+
+FROM ubuntu:22.04 AS sitl-build
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates git g++ make python3 python3-pip python3-dev python-is-python3 \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip3 install --no-cache-dir empy==3.3.4 future pexpect dronecan
+WORKDIR /ardupilot
+# Declared here, after the toolchain layers, so switching repo/commit reuses them.
+ARG ARDUPILOT_REPO
+ARG ARDUPILOT_REF
+RUN git init -q && git remote add origin "$ARDUPILOT_REPO" \
+    && git fetch -q --depth 1 origin "$ARDUPILOT_REF" && git checkout -q FETCH_HEAD \
+    && git submodule update --init --recursive --depth 1 --jobs 8
+RUN ./waf configure --board sitl && ./waf copter
+
 FROM ubuntu:22.04
 
-EXPOSE 5760 9003 
+EXPOSE 5760 9003
 
-ARG COPTER_TAG=Copter-4.4
 ARG DEBIAN_FRONTEND=noninteractive
 ARG USER_NAME=ardupilot
-ARG USER_UID=1000
-ARG USER_GID=1000
-ARG SKIP_AP_EXT_ENV=1
-ARG SKIP_AP_GRAPHIC_ENV=1
-ARG SKIP_AP_COV_ENV=1
-ARG SKIP_AP_GIT_CHECK=1
 
 # Variables for simulator
-ENV INSTANCE 0
-ENV LAT 42.3898
-ENV LON -71.1476
-ENV ALT 14
-ENV DIR 270
-ENV MODEL gazebo-iris
-ENV SPEEDUP 1
-ENV VEHICLE ArduCopter
+ENV INSTANCE=0 LAT=42.3898 LON=-71.1476 ALT=14 DIR=270 \
+    MODEL=gazebo-iris SPEEDUP=1 VEHICLE=ArduCopter
 
-# Create User & Group
-RUN groupadd ${USER_NAME} --gid ${USER_GID}\
-    && useradd -l -m ${USER_NAME} -u ${USER_UID} -g ${USER_GID} -s /bin/bash
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sudo socat net-tools procps tzdata python3 python3-pip python-is-python3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip3 install --no-cache-dir pymavlink==2.4.50 pexpect \
+    && useradd -l -m -u 1000 -s /bin/bash ${USER_NAME} \
+    && echo "${USER_NAME} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USER_NAME} \
+    && chmod 0440 /etc/sudoers.d/${USER_NAME}
 
-# Install prerequisites 
-# Install prerequisites and clear cache
-RUN apt-get update && apt-get install -y sudo socat net-tools lsb-release python3-pip tzdata git; git config --global url.https://github.com/.insteadOf git://github.com/
-
-RUN pip3 install MAVProxy pymavlink
-
-# Clone ArduPilot from GitHub (shallow, directly at the release tag)
-RUN git clone --branch ${COPTER_TAG} --depth 1 https://github.com/ArduPilot/ardupilot.git ardupilot
 WORKDIR /ardupilot
+COPY --from=sitl-build --chown=1000:1000 /ardupilot/Tools/autotest Tools/autotest
+COPY --from=sitl-build --chown=1000:1000 /ardupilot/ArduCopter ArduCopter
+COPY --from=sitl-build --chown=1000:1000 /ardupilot/build/sitl/bin/arducopter build/sitl/bin/arducopter
+COPY --chown=1000:1000 flight-controller/drone.parm drone.parm
+COPY --chown=1000:1000 --chmod=755 flight-controller/init.sh mgmt/init.sh
+RUN sed -i 's/\r$//' mgmt/init.sh && chown 1000:1000 /ardupilot
 
-# Create non root user for pip
 ENV USER=${USER_NAME}
-
-RUN echo "ardupilot ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USER_NAME}
-RUN chmod 0440 /etc/sudoers.d/${USER_NAME}
-
-RUN chown -R ${USER_NAME}:${USER_NAME} /${USER_NAME}
-
 USER ${USER_NAME}
 
-# Update submodules
-RUN git submodule update --init --recursive
-
-# Build ArduPilot
-ENV SKIP_AP_EXT_ENV=$SKIP_AP_EXT_ENV SKIP_AP_GRAPHIC_ENV=$SKIP_AP_GRAPHIC_ENV SKIP_AP_COV_ENV=$SKIP_AP_COV_ENV SKIP_AP_GIT_CHECK=$SKIP_AP_GIT_CHECK
-RUN Tools/environment_install/install-prereqs-ubuntu.sh -y
-
-RUN ./waf distclean
-RUN ./waf configure --board sitl
-RUN ./waf copter
-
-COPY ./flight-controller/drone.parm /ardupilot/drone.parm
-COPY ./flight-controller/init.sh /ardupilot/mgmt/init.sh
-
-RUN sudo apt-get update && sudo apt-get install -y dos2unix
-RUN sudo dos2unix /ardupilot/mgmt/init.sh && sudo chmod +x /ardupilot/mgmt/init.sh
-
-ENTRYPOINT mgmt/init.sh
+ENTRYPOINT ["mgmt/init.sh"]

@@ -5,7 +5,7 @@ services:
     privileged: true
     build:
       context: .
-      dockerfile: ./flight-controller/lite/Dockerfile
+      dockerfile: ./flight-controller/Dockerfile
     volumes:
       - serial-uart-socket:/sockets
     environment:
@@ -24,7 +24,7 @@ services:
       - "3000:3000"
     build:
       context: .
-      dockerfile: ./companion-computer/lite/Dockerfile
+      dockerfile: ./companion-computer/Dockerfile
     depends_on:
       - flight-controller-lite
     volumes:
@@ -59,7 +59,7 @@ services:
       - /dev/dri:/dev/dri
     build:
       context: .
-      dockerfile: ./ground-control-station/lite/Dockerfile
+      dockerfile: ./ground-control-station/Dockerfile
     depends_on:
       - companion-computer-lite
     networks:
