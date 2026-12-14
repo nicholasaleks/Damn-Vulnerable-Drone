@@ -202,6 +202,30 @@ fi
 # Compose wrapper (for the selected file)
 compose() { docker compose -f "$DOCKER_COMPOSE_FILE" "$@"; }
 
+# Download any missing images before the logged section below. Run here,
+# straight on the terminal, Docker draws one live progress bar per image;
+# inside the `| tee` block it isn't a TTY, so Docker falls back to printing a
+# line for every layer event ("Downloading 41.94MB", "Extracting 9B", ...).
+# Images already present (pulled or built locally) are left untouched.
+pull_missing_images() {
+  local img missing=0
+  while read -r img; do
+    [[ -n "$img" ]] || continue
+    docker image inspect "$img" >/dev/null 2>&1 || missing=$((missing + 1))
+  done < <(compose config --images 2>/dev/null)
+  if (( missing == 0 )); then
+    echo -e "${CYAN}[+] Docker images already present.${NC}"
+    return 0
+  fi
+  echo -e "${CYAN}[+] Downloading ${missing} Docker image(s); first run only, this can take a while...${NC}"
+  local args=()
+  compose pull --help 2>/dev/null | grep -q -- '--policy' && args+=(--policy missing)
+  [[ -t 1 ]] || args+=(--quiet)
+  if ! compose pull "${args[@]}"; then
+    echo -e "${RED}[!] Image download failed; Docker Compose will try to build them locally instead.${NC}"
+  fi
+}
+
 # Ask Wi-Fi if not set via args (only on Kali, to match original behavior)
 if [[ -z "$wifi_simulation" ]]; then
   if [[ "$OS_ID" == "kali" ]]; then
@@ -230,6 +254,7 @@ version="$(get_version)"
 # --- Launch paths ---
 if [[ "$wifi_simulation" == "y" ]]; then
   echo -e "${CYAN}[+] Starting simulation with a virtual Wi-Fi network...${NC}"
+  pull_missing_images
   LOG_FILE="dvd.log"
   {
     echo -e "${CYAN}[+] Starting Docker Lab Environment - $(date)${NC}"
@@ -239,7 +264,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
     # breaks DNS and any in-flight image pulls.
     stop_all_stacks
     echo -e "${CYAN}[+] Starting Docker Compose (mode: ${sim_mode})...${NC}"
-    compose up -d
+    compose up -d --quiet-pull
 
     # Container IDs via compose (robust even without container_name)
     CC_CID="$(compose ps -q "$CC_SVC" || true)"
@@ -349,12 +374,13 @@ if [[ "$wifi_simulation" == "y" ]]; then
   } 2>&1 | tee -a "$LOG_FILE"
 
 elif [[ "$wifi_simulation" == "n" ]]; then
+  echo -e "${CYAN}[+] Starting simulation without virtual Wi-Fi...${NC}"
+  pull_missing_images
   LOG_FILE="dvd.log"
   {
-    echo -e "${CYAN}Starting simulation without virtual Wi-Fi..."
     stop_all_stacks
     echo -e "${CYAN}[+] Starting Docker Compose (mode: ${sim_mode})...${NC}"
-    compose up -d
+    compose up -d --quiet-pull
 
     echo -e "${CYAN}"
     print_text_banner
