@@ -16,6 +16,10 @@ def create_app():
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///stages.db'
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+    # simulator/mgmt is bind-mounted, so pick up template edits without
+    # needing debug mode.
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
+
     # Lite mode flag used by templates to switch the viewer
     # (e.g., show Leaflet map instead of the old gzweb iframe)
     app.config['LITE'] = os.getenv('LITE', '').lower() in ('1', 'true', 'yes')
@@ -63,6 +67,16 @@ def create_app():
 # WSGI entrypoint (gunicorn) and dev runner
 app = create_app()
 
+class _HideDevServerWarning(logging.Filter):
+    """Drop Werkzeug's "This is a development server" banner; this console
+    only ever runs locally inside the lab."""
+    def filter(self, record):
+        return 'This is a development server' not in record.getMessage()
+
+
 if __name__ == '__main__':
-    # Dev run: python app.py
-    app.run(host='0.0.0.0', port=8000, debug=True)
+    logging.getLogger('werkzeug').addFilter(_HideDevServerWarning())
+    # Debug mode (auto-reloader + in-browser Werkzeug debugger) is opt-in:
+    # DVD_DEBUG=1 python app.py
+    debug = os.getenv('DVD_DEBUG', '').lower() in ('1', 'true', 'yes')
+    app.run(host='0.0.0.0', port=8000, debug=debug)
