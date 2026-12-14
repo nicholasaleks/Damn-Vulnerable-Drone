@@ -28,8 +28,16 @@ is_hwsim_iface() {
 }
 
 # ───────────────────── 1. Drain Docker Compose  ───────────────────────────────
+# Same project name and compose files as start.sh, by path. A bare
+# `docker compose down` names the project after the current folder, so it
+# silently stopped nothing when the repo was cloned under another name or
+# stop.sh was run from elsewhere.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+export COMPOSE_PROJECT_NAME="damn-vulnerable-drone"
 log "Stopping Docker Compose services..."
-docker compose down --remove-orphans
+for f in docker-compose.yaml docker-compose-lite.yaml; do
+  docker compose -f "$SCRIPT_DIR/$f" down --remove-orphans
+done
 ok  "Docker stack stopped"
 
 # ───────────────────── 2. Quiet networking daemons  ───────────────────────────
