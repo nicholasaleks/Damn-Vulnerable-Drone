@@ -1,0 +1,21 @@
+.git
+.github
+**/.DS_Store
+**/__pycache__
+**/*.pyc
+dvd.log
+mav.*
+simulator/mgmt/instance
+
+# Images only the README links to (by raw GitHub URL, so they stay in the repo)
+simulator/mgmt/static/images/Damn-Vulnerable-Drone-Architecture.png
+simulator/mgmt/static/images/Damn-Vulnerable-Drone-Banner.png
+simulator/mgmt/static/images/Damn-Vulnerable-Drone-Interface.png
+simulator/mgmt/static/images/Damn-Vulnerable-Drone.png
+simulator/mgmt/static/images/demo.png
+simulator/mgmt/static/images/Drone-Hacker-Van.png
+simulator/mgmt/static/images/Drone-Hacking-Station.png
+simulator/mgmt/static/images/Ground-Control-Station.png
+simulator/mgmt/static/images/kali-drone-hacker.png
+simulator/mgmt/static/images/Lite-Mode.png
+simulator/mgmt/static/images/Walkthrough.png

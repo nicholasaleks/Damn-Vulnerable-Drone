@@ -1,3 +1,7 @@
+# Fixed project name: start.sh, stop.sh and a manual `docker compose -f ...`
+# from any folder all manage the same stack (volume damn-vulnerable-drone_*).
+name: damn-vulnerable-drone
+
 services:
   flight-controller:
     image: n1ckaleks/damn-vulnerable-drone-flight-controller:latest

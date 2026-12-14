@@ -27,9 +27,17 @@ python3 /interface/rtsp.py &
 #     per-sysid type cache; see conf/mavros/apm_config.yaml).
 #   * Stays harmlessly disconnected until telemetry is started from the web UI
 #     (mavlink-routerd is on-demand).
+#   * Topics must stay at /mavros/* (walkthroughs and published images use
+#     them). mavros >= 2.17 stopped prefixing topics with the node name, so
+#     pass the namespace explicitly there; on 2.16 that would double it.
+MAVROS_NS_ARG=""
+if dpkg --compare-versions "$(dpkg-query -W -f='${Version}' ros-humble-mavros 2>/dev/null)" ge 2.17; then
+    MAVROS_NS_ARG="namespace:=mavros"
+fi
 ros2 launch mavros apm.launch \
     fcu_url:="udp://:14560@" \
     config_yaml:="/etc/mavros/apm_config.yaml" \
+    $MAVROS_NS_ARG \
     > /var/log/mavros.log 2>&1 &
 
 # Start the Python application
