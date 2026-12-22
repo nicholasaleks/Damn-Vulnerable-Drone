@@ -1,6 +1,9 @@
 #!/usr/bin/expect
 
-spawn mavproxy.py --master=udp:0.0.0.0:14550
+# asterix is loaded on purpose: in MAVProxy 1.8.74 it listens on UDP 45454 and
+# unpickles untrusted datagrams (infected-drones MAVPROXY-01).
+# --load-module adds to the default modules rather than replacing them.
+spawn mavproxy.py --master=udp:0.0.0.0:14550 --load-module=asterix
 # Interact with MAVProxy as needed
 set timeout -1
 expect "xxxxx"
