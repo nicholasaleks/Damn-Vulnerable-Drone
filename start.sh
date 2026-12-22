@@ -102,6 +102,45 @@ check_virtual_interface() {
   fi
 }
 
+# Send drone telemetry to the GCS over the simulated Wi-Fi.
+# The companion app picks its MAVLink destinations once, at boot, which is
+# before this script assigns the Wi-Fi addresses. It therefore falls back to the
+# GCS's Docker address and nothing is visible on the air. Correct that here,
+# before Stage 1 launches mavlink-routerd with the stored destinations.
+route_telemetry_over_wifi() {
+  local companion_cid="$1"
+  docker exec -i "$companion_cid" python3 - <<'PY'
+import json, sys, time, urllib.request
+
+API = "http://127.0.0.1:3000/telemetry"
+DOCKER_GCS = {"ip": "10.13.0.4", "port": 14550}
+WIFI_GCS = {"ip": "192.168.13.14", "port": 14550}
+
+def call(path, body=None):
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(f"{API}/{path}", data, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        return json.load(resp)
+
+# The app seeds its destinations before it starts serving, so once this
+# answers the list is final.
+deadline = time.time() + 90
+while True:
+    try:
+        current = call("udp-destinations")
+        break
+    except OSError as err:
+        if time.time() > deadline:
+            sys.exit(f"companion web app not reachable: {err}")
+        time.sleep(2)
+
+if WIFI_GCS not in current:
+    call("add-udp-destination", WIFI_GCS)
+if DOCKER_GCS in current:
+    call("remove-udp-destination", DOCKER_GCS)
+PY
+}
+
 first_virtual_card() {
   local int
   while read -r int; do
@@ -361,6 +400,10 @@ if [[ "$wifi_simulation" == "y" ]]; then
       ip addr replace 192.168.13.14/24 dev '$gcs_interface';
       ip route replace 192.168.13.0/24 dev '$gcs_interface';
     " || true
+
+    echo -e "${CYAN}[+] Routing drone telemetry over Wi-Fi...${NC}"
+    route_telemetry_over_wifi "$CC_CID" ||
+      echo -e "${RED}[!] Could not switch telemetry to Wi-Fi; MAVLink will use the Docker network instead.${NC}"
 
     echo -e "${CYAN}"
     print_text_banner
