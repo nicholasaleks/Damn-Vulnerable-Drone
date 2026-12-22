@@ -405,10 +405,6 @@ if [[ "$wifi_simulation" == "y" ]]; then
     route_telemetry_over_wifi "$CC_CID" ||
       echo -e "${RED}[!] Could not switch telemetry to Wi-Fi; MAVLink will use the Docker network instead.${NC}"
 
-    # Same channel as hostapd_*.conf, so captures see the drone's traffic.
-    iw dev "${first_virtual_card_name}mon" set channel 6 ||
-      echo -e "${RED}[!] Could not set ${first_virtual_card_name}mon to channel 6.${NC}"
-
     echo -e "${CYAN}"
     print_text_banner
     echo -e "${NC}"
