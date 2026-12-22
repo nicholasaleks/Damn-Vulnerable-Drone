@@ -363,6 +363,10 @@ Each of the attack scenarios have detailed documentation which outlines what the
 
 # Mentions
 
+- [PAVE-MAVLink: Formal Verification of MAVLink 2 for Secure UAV Communications (Stevens Institute of Technology)](https://par.nsf.gov/servlets/purl/10707167)
+- [Hackaday - A Vulnerable Simulator For Drone Penetration Testing](https://hackaday.com/2025/07/18/a-vulnerable-simulator-for-drone-penetration-testing/)
+- [OWASP Vulnerable Web Applications Directory](https://vwad.owasp.org/app/damn-vulnerable-drone/)
+- [HKCERT - Understanding Cybersecurity Risks in Low-altitude Economy (OWASP / BSidesHK / VXCON)](https://www.hkcert.org/f/event/913667/917865/Understanding%20Cybersecurity%20Risks%20in%20Low-altitude%20Economy.pdf)
 - [OWASP Top 10 Drone Security Risks](https://github.com/OWASP/CheatSheetSeries/issues/1412)
 - [Kitploit](https://kitploit.com/2024/09/damn-vulnerable-drone-intentionally.html/)
 - [David Bombal - Drone Hacking Demo](https://youtu.be/c1ZCHCwqWls?t=5705)
