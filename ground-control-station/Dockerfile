@@ -64,6 +64,7 @@ COPY ground-control-station/init      /init
 RUN chmod +x /init
 
 # Wireless configurations
+COPY ground-control-station/conf/wpa_supplicant_open.conf /etc/wpa_supplicant/wpa_supplicant_open.conf
 COPY ground-control-station/conf/wpa_supplicant_wep.conf  /etc/wpa_supplicant/wpa_supplicant_wep.conf
 COPY ground-control-station/conf/wpa_supplicant_wpa2.conf /etc/wpa_supplicant/wpa_supplicant_wpa2.conf
 

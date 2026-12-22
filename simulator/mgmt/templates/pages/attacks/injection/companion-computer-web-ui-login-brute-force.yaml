@@ -11,7 +11,9 @@ sections:
     content: |
       This scenario involves using Hydra, a popular brute-force tool, to crack the login credentials for the Companion Computer's 
       Web UI located at <a href="http://localhost:3000">http://localhost:3000</a>. By following this guide, you will learn how to perform a password attack on a web-based 
-      interface and understand the principles of brute-forcing.
+      interface and understand the principles of brute-forcing.<br><br>
+
+      <b>Difficulty:</b> run Damn Vulnerable Drone on <code>medium</code> for this scenario. There is no login on <code>easy</code>, and the password is random on <code>hard</code>.
   - title: Resources
     content:
       - text: Hydra

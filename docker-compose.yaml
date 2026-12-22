@@ -32,6 +32,7 @@ services:
     volumes:
       - serial-uart-socket:/sockets
     environment:
+      - DIFFICULTY=${DIFFICULTY:-easy}
       - WIFI_ENABLED
       - ROS_DOMAIN_ID=42
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp

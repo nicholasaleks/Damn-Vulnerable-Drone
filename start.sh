@@ -35,7 +35,14 @@ Options:
   --mode [full|lite]     Choose simulator mode:
                            - full: 3D environment (GPU + drivers required)
                            - lite: no GPU, minimal requirements
-  --wifi [wpa2|wep]      Start with virtual drone Wi-Fi network
+  --difficulty [easy|medium|hard]
+                         Choose how well the drone is defended (default: easy):
+                           - easy:   open Wi-Fi, no companion computer login
+                           - medium: WEP Wi-Fi, weak companion computer password
+                           - hard:   WPA2 Wi-Fi, random companion computer password
+                         Also starts the matching Wi-Fi network, unless
+                         --wifi or --no-wifi is given
+  --wifi [open|wep|wpa2] Start with virtual drone Wi-Fi network
   --no-wifi              Start without virtual Wi-Fi (instant access)
   -h, --help             Show this help and exit
 EOF
@@ -52,6 +59,7 @@ fi
 wifi_simulation=""
 wifi_mode=""
 sim_mode=""
+difficulty=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -62,11 +70,18 @@ while [[ $# -gt 0 ]]; do
       fi
       shift 2
       ;;
+    --difficulty)
+      difficulty="${2:-}"
+      if [[ ! "$difficulty" =~ ^(easy|medium|hard)$ ]]; then
+        echo "Error: --difficulty must be 'easy', 'medium' or 'hard'"; exit 1
+      fi
+      shift 2
+      ;;
     --wifi)
       wifi_simulation="y"
       wifi_mode="${2:-}"
-      if [[ -z "$wifi_mode" || ! "$wifi_mode" =~ ^(wpa2|wep)$ ]]; then
-        echo "Error: --wifi requires 'wpa2' or 'wep'"; exit 1
+      if [[ -z "$wifi_mode" || ! "$wifi_mode" =~ ^(open|wep|wpa2)$ ]]; then
+        echo "Error: --wifi requires 'open', 'wep' or 'wpa2'"; exit 1
       fi
       shift 2
       ;;
@@ -274,14 +289,32 @@ pull_missing_images() {
   fi
 }
 
+# --difficulty also picks the Wi-Fi, unless --wifi/--no-wifi already did
+if [[ -n "$difficulty" && -z "$wifi_simulation" ]]; then
+  if modinfo mac80211_hwsim >/dev/null 2>&1; then
+    wifi_simulation="y"
+    case "$difficulty" in
+      easy)   wifi_mode="open" ;;
+      medium) wifi_mode="wep" ;;
+      hard)   wifi_mode="wpa2" ;;
+    esac
+  else
+    echo -e "${RED}[!] This system can't simulate Wi-Fi (no mac80211_hwsim); starting without it.${NC}"
+    wifi_simulation="n"
+  fi
+fi
+
+# Read by docker compose
+export DIFFICULTY="${difficulty:-easy}"
+
 # Ask Wi-Fi if not set via args (only on Kali, to match original behavior)
 if [[ -z "$wifi_simulation" ]]; then
   if [[ "$OS_ID" == "kali" ]]; then
     read -rp "Start with virtual drone Wi-Fi network? [y/N]: " wifi_simulation
     if [[ "$wifi_simulation" =~ ^[Yy]$ ]]; then
-      read -rp "Wi-Fi mode (wep|wpa2): " wifi_mode
+      read -rp "Wi-Fi mode (open|wep|wpa2): " wifi_mode
       wifi_mode="$(echo "$wifi_mode" | tr '[:upper:]' '[:lower:]')"
-      [[ "$wifi_mode" =~ ^(wep|wpa2)$ ]] || { echo "Invalid Wi-Fi mode."; exit 1; }
+      [[ "$wifi_mode" =~ ^(open|wep|wpa2)$ ]] || { echo "Invalid Wi-Fi mode."; exit 1; }
     else
       wifi_simulation="n"
     fi
@@ -365,10 +398,10 @@ if [[ "$wifi_simulation" == "y" ]]; then
     iw phy "$GCS_PHY_INTERFACE" set netns "$GCS_PID"
 
     echo -e "${CYAN}[+] Setting up Access Point on Companion Computer...${NC}"
-    if [[ "$wifi_mode" == "wpa2" ]]; then
-      export WIFI_MODE="wpa2"
-      docker cp "$SCRIPT_DIR/companion-computer/conf/hostapd_wpa2.conf" "$CC_CID":/etc/hostapd.conf
-      docker cp "$SCRIPT_DIR/ground-control-station/conf/wpa_supplicant_wpa2.conf" "$GCS_CID":/etc/wpa_supplicant/wpa_supplicant.conf
+    if [[ "$wifi_mode" == "wpa2" || "$wifi_mode" == "open" ]]; then
+      export WIFI_MODE="$wifi_mode"
+      docker cp "$SCRIPT_DIR/companion-computer/conf/hostapd_${wifi_mode}.conf" "$CC_CID":/etc/hostapd.conf
+      docker cp "$SCRIPT_DIR/ground-control-station/conf/wpa_supplicant_${wifi_mode}.conf" "$GCS_CID":/etc/wpa_supplicant/wpa_supplicant.conf
     elif [[ "$wifi_mode" == "wep" ]]; then
       unset WIFI_MODE
       docker cp "$SCRIPT_DIR/companion-computer/conf/hostapd_wep.conf" "$CC_CID":/etc/hostapd.conf
@@ -412,6 +445,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
     echo -e "${CYAN}[+] Build Complete."
     echo -e "${CYAN}[+] Version: ${version}"
     echo -e "${CYAN}[+] Mode: ${sim_mode^^}"
+    echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}"
     echo -e "${CYAN}------------------------------------------------------"
     echo -e "${CYAN}[+] - Virtual interface ${first_virtual_card_name}mon put into monitoring mode."
     echo -e "${CYAN}[+] - Virtual interface ${kali_interface} is available for regular wifi networking."
@@ -441,6 +475,7 @@ elif [[ "$wifi_simulation" == "n" ]]; then
     echo -e "${CYAN}[+] Build Complete."
     echo -e "${CYAN}[+] Version: ${version}"
     echo -e "${CYAN}[+] Mode: ${sim_mode^^}"
+    echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}"
     echo -e "${CYAN}------------------------------------------------------"
     echo -e "${CYAN}[+] Damn Vulnerable Drone Lab Environment is running..."
     echo -e "${CYAN}[+] Log file: dvd.log"

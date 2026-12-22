@@ -34,6 +34,7 @@ services:
     volumes:
       - serial-uart-socket:/sockets
     environment:
+      - DIFFICULTY=${DIFFICULTY:-easy}
       - LITE=true
       - WIFI_ENABLED
       - ROS_DOMAIN_ID=42

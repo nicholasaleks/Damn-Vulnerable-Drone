@@ -31,6 +31,7 @@ from flask_login import (
 from flask_socketio import SocketIO, emit
 from flask_sock import Sock
 
+from access import get_level, init_access, initial_password, session_secret
 from extensions import db
 import mavlink_connection
 from mavlink_connection import initialize_socketio, listen_to_mavlink
@@ -58,6 +59,8 @@ sock: Sock = Sock()
 login_manager: LoginManager = LoginManager()
 login_manager.login_view = "login"
 login_manager.login_message = "You must be logged in to access this page."
+
+DIFFICULTY = get_level()
 
 DATABASE_PATH = "sqlite:///telemetry.db"
 CONFIG_FILE = Path("/interface/config.json")
@@ -141,7 +144,7 @@ def get_host_gateway_ip() -> Optional[str]:
 
 def create_app() -> Flask:
     app = Flask(__name__)
-    app.secret_key = os.environ.get("FLASK_SECRET_KEY", "supersecretkey")
+    app.secret_key = session_secret(DIFFICULTY)
 
     # Initialise extensions
     login_manager.init_app(app)
@@ -161,6 +164,8 @@ def create_app() -> Flask:
         with CONFIG_FILE.open() as fp:
             app.config.update(json.load(fp))
 
+    init_access(app, DIFFICULTY)
+
     # Blueprints
     app.register_blueprint(telemetry_bp, url_prefix="/telemetry")
     app.register_blueprint(logs_bp, url_prefix="/logs")
@@ -176,7 +181,7 @@ def create_app() -> Flask:
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
-        if current_user.is_authenticated:
+        if app.config.get("LOGIN_DISABLED") or current_user.is_authenticated:
             return redirect(url_for("index"))
 
         if request.method == "POST":
@@ -288,7 +293,7 @@ def create_app() -> Flask:
 def add_default_user() -> None:
     if not User.query.filter_by(username="admin").first():
         new_user = User(username="admin")
-        new_user.set_password("cyberdrone")
+        new_user.set_password(initial_password(DIFFICULTY))
         db.session.add(new_user)
         db.session.commit()
 

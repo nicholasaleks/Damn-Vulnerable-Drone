@@ -213,11 +213,16 @@ Options:
   --mode [full|lite]     Choose simulator mode:
                            - full: 3D environment (GPU + drivers required)
                            - lite: no GPU, minimal requirements
-  --wifi  [wep|wpa2]    Start the simulation with a virtual drone Wi-Fi network.
+  --difficulty [easy|medium|hard]
+                         Choose how well the drone is defended (default: easy).
+                         Also starts the matching Wi-Fi network, unless
+                         --wifi or --no-wifi is given.
+  --wifi  [open|wep|wpa2]  Start the simulation with a virtual drone Wi-Fi network.
   --no-wifi   Start the simulation with instant access to the drone network (default).
   -h, --help  Display this help and exit.
 
 Example:
+  sudo ./start.sh --difficulty medium   # WEP Wi-Fi and a companion computer login
   sudo ./start.sh --wifi wpa2     # Starts with virtual Wi-Fi in WPA2 mode
   sudo ./start.sh --no-wifi   # Starts without virtual Wi-Fi
 ```
@@ -233,6 +238,19 @@ The stop script is used to perform a full cleanup of the Damn Vulnerable Drone s
 If you ever want to check the status of your simulator you can run the status script as shown below.
 
 `sudo ./status.sh`
+
+### Difficulty
+
+| | Easy (default) | Medium | Hard |
+|---|---|---|---|
+| **Wi-Fi** (Wi-Fi Mode only) | Open | WEP | WPA2 |
+| **Companion computer web UI** | No login | Weak password | Random password |
+
+`--wifi` and `--no-wifi` override the Wi-Fi choice, so `--difficulty hard --no-wifi` works on any system.
+
+With Docker Compose, set it as an environment variable: `DIFFICULTY=medium docker compose up --build`
+
+On Hard, the password is generated on first boot. If you are running the lab for others, read it with `docker exec companion-computer cat /root/companion-web-password`
 
 ### Wi-Fi Mode 
 
