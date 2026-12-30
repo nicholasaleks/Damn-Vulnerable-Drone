@@ -38,14 +38,18 @@ class SensorFactory(GstRtspServer.RTSPMediaFactory):
     def __init__(self, node, **properties):
         super().__init__(**properties)
         self.node = node
-        self.number_frames = 0
         self.bridge = CvBridge()
-        self.cv_image = None
+        self.appsrc = None
+        # Only camera frames drive the encoder, and it gets one thread and a
+        # two-frame queue. Left to run as fast as it can, it takes CPU that the
+        # flight controller and Gazebo need to stay in step.
         self.launch_string = (
-            'appsrc name=source is-live=true block=true format=GST_FORMAT_TIME '
-            'caps=video/x-raw,format=BGR,width=640,height=480,framerate=30/1 ! '
-            'videoconvert ! x264enc noise-reduction=10000 speed-preset=ultrafast '
-            'tune=zerolatency ! rtph264pay name=pay0 pt=96'
+            'appsrc name=source is-live=true do-timestamp=true format=GST_FORMAT_TIME '
+            'max-buffers=2 leaky-type=downstream '
+            'caps=video/x-raw,format=BGR,width=640,height=480,framerate=0/1 ! '
+            'videoconvert ! video/x-raw,format=I420 ! '
+            'x264enc noise-reduction=10000 speed-preset=ultrafast '
+            'tune=zerolatency threads=1 key-int-max=10 ! rtph264pay name=pay0 pt=96'
         )
         self.sub = node.create_subscription(
             Image, '/webcam/image_raw', self.on_frame, qos_profile_sensor_data
@@ -53,8 +57,11 @@ class SensorFactory(GstRtspServer.RTSPMediaFactory):
 
     def on_frame(self, data):
         self.node.get_logger().info('Frame received')
+        if self.appsrc is None:
+            return
         try:
-            self.cv_image = self.bridge.imgmsg_to_cv2(data, 'bgr8')
+            frame = self.bridge.imgmsg_to_cv2(data, 'bgr8')
+            self.appsrc.emit('push-buffer', Gst.Buffer.new_wrapped(frame.tobytes()))
         except Exception as e:
             self.node.get_logger().error(
                 'Error converting ROS Image message to OpenCV image: {}'.format(e)
@@ -62,19 +69,8 @@ class SensorFactory(GstRtspServer.RTSPMediaFactory):
 
     def do_create_element(self, url):
         pipeline = Gst.parse_launch(self.launch_string)
-        appsrc = pipeline.get_by_name('source')
-        appsrc.connect('need-data', self.need_data)
+        self.appsrc = pipeline.get_by_name('source')
         return pipeline
-
-    def need_data(self, src, length):
-        if self.cv_image is not None:
-            data = self.cv_image.tobytes()
-            buf = Gst.Buffer.new_allocate(None, len(data), None)
-            buf.fill(0, data)
-            src.emit('push-buffer', buf)
-            self.number_frames += 1
-        else:
-            self.node.get_logger().warn('No image available')
 
 
 class GstServer:
