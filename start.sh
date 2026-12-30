@@ -36,13 +36,8 @@ Options:
                            - full: 3D environment (GPU + drivers required)
                            - lite: no GPU, minimal requirements
   --difficulty [easy|medium|hard]
-                         Choose how well the drone is defended (default: medium):
-                           - easy:   open Wi-Fi, no companion computer login,
-                                     unsigned MAVLink
-                           - medium: WEP Wi-Fi, weak companion computer password,
-                                     MAVLink signed with a weak key
-                           - hard:   WPA2 Wi-Fi, random companion computer password,
-                                     MAVLink signed with a random key
+                         Choose how well the drone is defended (default: medium).
+                         See the Difficulty table in Readme.md for details.
                          Also starts the matching Wi-Fi network, unless
                          --wifi or --no-wifi is given
   --wifi [open|wep|wpa2] Start with virtual drone Wi-Fi network
@@ -317,7 +312,7 @@ if [[ -z "$wifi_simulation" ]]; then
     read -rp "Start with virtual drone Wi-Fi network? [y/N]: " wifi_simulation
     if [[ "$wifi_simulation" =~ ^[Yy]$ ]]; then
       wifi_simulation="y"
-      read -rp "Wi-Fi mode (open|wep|wpa2) [default: ${difficulty_wifi}]: " wifi_mode
+      read -rp "Wi-Fi mode (open|wep|wpa2) [default: match the difficulty]: " wifi_mode
       wifi_mode="${wifi_mode:-$difficulty_wifi}"
       wifi_mode="$(echo "$wifi_mode" | tr '[:upper:]' '[:lower:]')"
       [[ "$wifi_mode" =~ ^(open|wep|wpa2)$ ]] || { echo "Invalid Wi-Fi mode."; exit 1; }
@@ -338,18 +333,13 @@ get_version() {
 }
 version="$(get_version)"
 
+# Only the level is shown, on purpose: what it allows is for users to discover,
+# or to look up in the README.
 print_difficulty() {
-  local source="" wifi="off" login="login required" signing="required"
+  local source=""
   [[ -z "$difficulty" ]] && source=" (default)"
-  [[ "$wifi_simulation" == "y" ]] && wifi="${wifi_mode^^}"
-  case "$DIFFICULTY" in
-    easy) login="no login"; signing="off" ;;
-    hard) signing="required, random key" ;;
-  esac
   echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}${source}"
-  echo -e "${CYAN}[+]   Wi-Fi:            ${wifi}"
-  echo -e "${CYAN}[+]   Companion web UI: ${login}"
-  echo -e "${CYAN}[+]   MAVLink signing:  ${signing}"
+  echo -e "${CYAN}[+]   Details: see Difficulty in Readme.md"
   echo -e "${CYAN}[+]   Change it with --difficulty easy|medium|hard${NC}"
 }
 
