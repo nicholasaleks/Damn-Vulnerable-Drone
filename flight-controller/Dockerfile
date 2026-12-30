@@ -57,6 +57,7 @@ COPY --from=sitl-build --chown=1000:1000 /ardupilot/ArduCopter ArduCopter
 COPY --from=sitl-build --chown=1000:1000 /ardupilot/build/sitl/bin/arducopter build/sitl/bin/arducopter
 COPY --chown=1000:1000 flight-controller/drone.parm drone.parm
 COPY --chown=1000:1000 --chmod=755 flight-controller/init.sh mgmt/init.sh
+COPY --chown=1000:1000 flight-controller/signing.py mgmt/signing.py
 RUN sed -i 's/\r$//' mgmt/init.sh && chown 1000:1000 /ardupilot
 
 ENV USER=${USER_NAME}

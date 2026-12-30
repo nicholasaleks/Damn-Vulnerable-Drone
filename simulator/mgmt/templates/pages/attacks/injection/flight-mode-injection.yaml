@@ -10,7 +10,11 @@ sections:
   - title: Description
     content: |
       Changing the flight mode of a drone using MAVProxy involves sending commands to the drone to switch between different modes like Stabilize, Guided, Auto, and others. 
-      This process is also referred to as flight mode injection, where a new flight mode command is injected into the control system to alter the drone's behavior.
+      This process is also referred to as flight mode injection, where a new flight mode command is injected into the control system to alter the drone's behavior.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. On <code>medium</code> and <code>hard</code> the
+      drone ignores MAVLink that is not signed with its key, so you need to find that key first.
+
   - title: Resources
     content:
       - text: MAVProxy

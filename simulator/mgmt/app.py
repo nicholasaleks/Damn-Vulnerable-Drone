@@ -6,6 +6,7 @@ from flask_cors import CORS
 from extensions import db
 from models import create_initial_stages
 from routes import main
+from routes.utils import DIFFICULTY
 
 def create_app():
     app = Flask(__name__)
@@ -67,6 +68,29 @@ def create_app():
 # WSGI entrypoint (gunicorn) and dev runner
 app = create_app()
 
+_DIFFICULTY_SUMMARY = {
+    'easy': ('no login', 'off'),
+    'medium': ('login required', 'required'),
+    'hard': ('login required', 'required, random key'),
+}
+
+def print_difficulty():
+    """Show the difficulty in `docker compose up`, which start.sh also follows."""
+    login, signing = _DIFFICULTY_SUMMARY.get(DIFFICULTY, ('unknown', 'unknown'))
+    line = '-' * 62
+    print('\n'.join([
+        line,
+        '[+] Damn Vulnerable Drone: http://localhost:8000',
+        f'[+] Difficulty: {DIFFICULTY.upper()}',
+        f'[+]   Companion web UI: {login}',
+        f'[+]   MAVLink signing:  {signing}',
+        '[+] To change it, restart with one of:',
+        '[+]   sudo ./start.sh --difficulty easy|medium|hard',
+        '[+]   DIFFICULTY=easy|medium|hard docker compose up',
+        line,
+    ]), flush=True)
+
+
 class _HideDevServerWarning(logging.Filter):
     """Drop Werkzeug's "This is a development server" banner; this console
     only ever runs locally inside the lab."""
@@ -76,6 +100,7 @@ class _HideDevServerWarning(logging.Filter):
 
 if __name__ == '__main__':
     logging.getLogger('werkzeug').addFilter(_HideDevServerWarning())
+    print_difficulty()
     # Debug mode (auto-reloader + in-browser Werkzeug debugger) is opt-in:
     # DVD_DEBUG=1 python app.py
     debug = os.getenv('DVD_DEBUG', '').lower() in ('1', 'true', 'yes')

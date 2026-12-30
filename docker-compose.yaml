@@ -32,7 +32,7 @@ services:
     volumes:
       - serial-uart-socket:/sockets
     environment:
-      - DIFFICULTY=${DIFFICULTY:-easy}
+      - DIFFICULTY=${DIFFICULTY:-medium}
       - WIFI_ENABLED
       - ROS_DOMAIN_ID=42
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
@@ -46,6 +46,7 @@ services:
     container_name: ground-control-station
     privileged: true
     environment:
+      - DIFFICULTY=${DIFFICULTY:-medium}
       - WIFI_MODE
       - DISPLAY=${DISPLAY}
       - QT_NO_MITSHM=1
@@ -85,6 +86,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./simulator/mgmt:/Simulator/mgmt
     environment:
+      - DIFFICULTY=${DIFFICULTY:-medium}
       - WIFI_ENABLED
       - LITE=false
       - ROS_DOMAIN_ID=42

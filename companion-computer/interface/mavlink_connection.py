@@ -1,9 +1,16 @@
+import os
+
+# Start in MAVLink 2. If pymavlink has to switch over by itself on the first
+# packet, it rebuilds its encoder and forgets the signing key.
+os.environ["MAVLINK20"] = "1"
 from pymavlink import mavutil
 from flask_socketio import SocketIO
 import serial
 import time
 import math
 from typing import Optional, Dict, Any
+
+from signing import sign_connection
 
 mav_connection = None
 socketio: Optional[SocketIO] = None
@@ -14,6 +21,7 @@ def create_mavlink_connection():
     global mav_connection
     if mav_connection is None:
         mav_connection = mavutil.mavlink_connection('udp:0.0.0.0:14540')
+        sign_connection(mav_connection)
         # First heartbeat could be from GCS; that's fine—we’ll filter by sysid later
         mav_connection.wait_heartbeat()
     return mav_connection

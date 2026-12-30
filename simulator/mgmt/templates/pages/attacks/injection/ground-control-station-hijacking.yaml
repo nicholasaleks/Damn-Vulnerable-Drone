@@ -16,7 +16,10 @@ sections:
 
       The goal of this attack is to intercept and control the communication between the drone and the Ground Control 
       Station (GCS) by performing an ARP spoofing attack. This enables the attacker to impersonate the GCS, sending 
-      and receiving commands from the drone.
+      and receiving commands from the drone.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. On <code>medium</code> and <code>hard</code> the
+      drone ignores MAVLink that is not signed with its key, so you need to find that key first.
 
   - title: Resources
     content:

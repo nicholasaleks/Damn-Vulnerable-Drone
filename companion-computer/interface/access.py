@@ -14,7 +14,7 @@ from flask import Flask, jsonify, request
 from flask_login import current_user
 
 LEVELS = ("easy", "medium", "hard")
-DEFAULT_LEVEL = "easy"
+DEFAULT_LEVEL = "medium"
 
 # For whoever runs the lab: docker exec companion-computer cat <this file>
 PASSWORD_FILE = Path("/root/companion-web-password")

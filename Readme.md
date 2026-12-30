@@ -214,7 +214,7 @@ Options:
                            - full: 3D environment (GPU + drivers required)
                            - lite: no GPU, minimal requirements
   --difficulty [easy|medium|hard]
-                         Choose how well the drone is defended (default: easy).
+                         Choose how well the drone is defended (default: medium).
                          Also starts the matching Wi-Fi network, unless
                          --wifi or --no-wifi is given.
   --wifi  [open|wep|wpa2]  Start the simulation with a virtual drone Wi-Fi network.
@@ -222,7 +222,7 @@ Options:
   -h, --help  Display this help and exit.
 
 Example:
-  sudo ./start.sh --difficulty medium   # WEP Wi-Fi and a companion computer login
+  sudo ./start.sh --difficulty hard   # WPA2 Wi-Fi, random password and MAVLink key
   sudo ./start.sh --wifi wpa2     # Starts with virtual Wi-Fi in WPA2 mode
   sudo ./start.sh --no-wifi   # Starts without virtual Wi-Fi
 ```
@@ -241,16 +241,36 @@ If you ever want to check the status of your simulator you can run the status sc
 
 ### Difficulty
 
-| | Easy (default) | Medium | Hard |
+Medium is the default. The startup log shows the level you are running, with both `start.sh` and `docker compose up`.
+
+| | Easy | Medium (default) | Hard |
 |---|---|---|---|
-| **Wi-Fi** (Wi-Fi Mode only) | Open | WEP | WPA2 |
-| **Companion computer web UI** | No login | Weak password | Random password |
+| **Wi-Fi** (Wi-Fi Mode only) | Open | WEP, key is set | WPA2, key is set |
+| **Companion web UI and API** (port 3000) | No login | Login required, weak password | Login required, random password |
+| **Companion web session cookie** | Not needed | Can be forged | Can't be forged |
+| **Companion live telemetry feed** (port 3000) | Open | Open | Open |
+| **Companion `/config` and `/socket-health`** (port 3000) | Open | Open | Open |
+| **Companion SSH** (port 22) | Login required, weak password | Login required, weak password | Login required, weak password |
+| **Companion video stream** (RTSP, port 554) | No login | No login | No login |
+| **MAVLink commands to the drone** | Signing off | Must be signed, weak key | Must be signed, random key |
+| **MAVLink signing key is held by** | Nobody | Drone, ground station, companion | Drone, ground station |
+| **MAVLink telemetry to the ground station** | Unsigned accepted | Unsigned accepted | Unsigned accepted |
+| **MAVProxy asterix listener on the ground station** (UDP 45454) | Loaded | Loaded | Loaded |
 
-`--wifi` and `--no-wifi` override the Wi-Fi choice, so `--difficulty hard --no-wifi` works on any system.
+`--difficulty` also picks the Wi-Fi. `--wifi` and `--no-wifi` override that choice, so `--difficulty hard --no-wifi` works on any system.
 
-With Docker Compose, set it as an environment variable: `DIFFICULTY=medium docker compose up --build`
+With Docker Compose, set it as an environment variable: `DIFFICULTY=easy docker compose up --build`
 
-On Hard, the password is generated on first boot. If you are running the lab for others, read it with `docker exec companion-computer cat /root/companion-web-password`
+On Medium and Hard, QGroundControl shows telemetry but can't control the drone until you add the signing key to it. Add it as a raw hex key: the SHA-256 of the signing passphrase.
+
+On Hard, the web password and the signing passphrase are generated on first boot. If you are running the lab for others, read them with:
+
+```
+docker exec companion-computer cat /root/companion-web-password
+docker exec ground-control-station cat /etc/gcs/signing-passphrase
+```
+
+In lite mode, add `-lite` to the container names.
 
 ### Wi-Fi Mode 
 

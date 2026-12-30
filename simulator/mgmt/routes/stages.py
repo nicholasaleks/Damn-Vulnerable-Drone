@@ -5,8 +5,9 @@ from flask import render_template
 from models import Stage
 from extensions import db
 from . import bp
-from .utils import get_container, LITE
+from .utils import get_container, DIFFICULTY, LITE
 from .bridge import start_companion_telemetry, stop_companion_telemetry
+from .signing import clear_drone_key, load_key_over_usb, send_key_over_telemetry
 
 logger = logging.getLogger(__name__)
 
@@ -57,16 +58,28 @@ def stage1():
     container = get_container("flight-controller")
     logger.info("Triggering Stage 1…")
 
+    # ArduPilot never requires signing on SERIAL0, so when signing is on the
+    # telemetry link moves to SERIAL1 and SERIAL0 stays inside the container.
+    signing = DIFFICULTY != "easy"
+    if not clear_drone_key() and signing:
+        logger.error("[signing] MAVLink signing is OFF: your Docker images are older "
+                     "than this checkout. Run 'docker compose pull' or rebuild them.")
+        signing = False
+    if signing:
+        serial = "--serial0=udpclient:127.0.0.1:14999 --serial1=uart:/dev/ttyACM0:57600"
+    else:
+        serial = "--serial0=uart:/dev/ttyACM0:57600"
+
     if not LITE:
         command = ("Tools/autotest/sim_vehicle.py -v ArduCopter --add-param-file drone.parm "
                    "--custom-location 37.241861,-115.796917,137,340 -f gazebo-iris "
                    "--no-rebuild --no-mavproxy --sim-address=10.13.0.5 "
-                   "-A '--serial0=uart:/dev/ttyACM0:57600'")
+                   f"-A '{serial}'")
     else:
         command = ("Tools/autotest/sim_vehicle.py -v ArduCopter --add-param-file drone.parm "
                    "--custom-location 37.241861,-115.796917,137,340 -f quad "
                    "--no-rebuild --no-mavproxy "
-                   "-A '--serial0=uart:/dev/ttyACM0:57600'")
+                   f"-A '{serial}'")
 
     logger.info("Executing: %s", command)
 
@@ -75,6 +88,9 @@ def stage1():
         line = chunk.decode(errors="ignore") if isinstance(chunk, (bytes, bytearray)) else str(chunk)
         logger.info("[sitl] %s", line.strip())
         output_stream.append(line)
+
+    if signing and DIFFICULTY == "hard":
+        load_key_over_usb()
 
     logger.info("Starting MAVLink Router on Companion…")
     data = {
@@ -90,6 +106,9 @@ def stage1():
     }
     threading = __import__("threading")
     threading.Thread(target=start_companion_telemetry, args=(data,), daemon=True).start()
+
+    if signing and DIFFICULTY == "medium":
+        send_key_over_telemetry()
 
     return render_template("pages/simulator.html", output=output_stream, current_page="home", LITE=LITE)
 

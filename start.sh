@@ -36,10 +36,13 @@ Options:
                            - full: 3D environment (GPU + drivers required)
                            - lite: no GPU, minimal requirements
   --difficulty [easy|medium|hard]
-                         Choose how well the drone is defended (default: easy):
-                           - easy:   open Wi-Fi, no companion computer login
-                           - medium: WEP Wi-Fi, weak companion computer password
-                           - hard:   WPA2 Wi-Fi, random companion computer password
+                         Choose how well the drone is defended (default: medium):
+                           - easy:   open Wi-Fi, no companion computer login,
+                                     unsigned MAVLink
+                           - medium: WEP Wi-Fi, weak companion computer password,
+                                     MAVLink signed with a weak key
+                           - hard:   WPA2 Wi-Fi, random companion computer password,
+                                     MAVLink signed with a random key
                          Also starts the matching Wi-Fi network, unless
                          --wifi or --no-wifi is given
   --wifi [open|wep|wpa2] Start with virtual drone Wi-Fi network
@@ -289,30 +292,33 @@ pull_missing_images() {
   fi
 }
 
+# Read by docker compose
+export DIFFICULTY="${difficulty:-medium}"
+case "$DIFFICULTY" in
+  easy)   difficulty_wifi="open" ;;
+  medium) difficulty_wifi="wep" ;;
+  hard)   difficulty_wifi="wpa2" ;;
+esac
+
 # --difficulty also picks the Wi-Fi, unless --wifi/--no-wifi already did
 if [[ -n "$difficulty" && -z "$wifi_simulation" ]]; then
   if modinfo mac80211_hwsim >/dev/null 2>&1; then
     wifi_simulation="y"
-    case "$difficulty" in
-      easy)   wifi_mode="open" ;;
-      medium) wifi_mode="wep" ;;
-      hard)   wifi_mode="wpa2" ;;
-    esac
+    wifi_mode="$difficulty_wifi"
   else
     echo -e "${RED}[!] This system can't simulate Wi-Fi (no mac80211_hwsim); starting without it.${NC}"
     wifi_simulation="n"
   fi
 fi
 
-# Read by docker compose
-export DIFFICULTY="${difficulty:-easy}"
-
 # Ask Wi-Fi if not set via args (only on Kali, to match original behavior)
 if [[ -z "$wifi_simulation" ]]; then
   if [[ "$OS_ID" == "kali" ]]; then
     read -rp "Start with virtual drone Wi-Fi network? [y/N]: " wifi_simulation
     if [[ "$wifi_simulation" =~ ^[Yy]$ ]]; then
-      read -rp "Wi-Fi mode (open|wep|wpa2): " wifi_mode
+      wifi_simulation="y"
+      read -rp "Wi-Fi mode (open|wep|wpa2) [default: ${difficulty_wifi}]: " wifi_mode
+      wifi_mode="${wifi_mode:-$difficulty_wifi}"
       wifi_mode="$(echo "$wifi_mode" | tr '[:upper:]' '[:lower:]')"
       [[ "$wifi_mode" =~ ^(open|wep|wpa2)$ ]] || { echo "Invalid Wi-Fi mode."; exit 1; }
     else
@@ -332,9 +338,25 @@ get_version() {
 }
 version="$(get_version)"
 
+print_difficulty() {
+  local source="" wifi="off" login="login required" signing="required"
+  [[ -z "$difficulty" ]] && source=" (default)"
+  [[ "$wifi_simulation" == "y" ]] && wifi="${wifi_mode^^}"
+  case "$DIFFICULTY" in
+    easy) login="no login"; signing="off" ;;
+    hard) signing="required, random key" ;;
+  esac
+  echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}${source}"
+  echo -e "${CYAN}[+]   Wi-Fi:            ${wifi}"
+  echo -e "${CYAN}[+]   Companion web UI: ${login}"
+  echo -e "${CYAN}[+]   MAVLink signing:  ${signing}"
+  echo -e "${CYAN}[+]   Change it with --difficulty easy|medium|hard${NC}"
+}
+
 # --- Launch paths ---
 if [[ "$wifi_simulation" == "y" ]]; then
   echo -e "${CYAN}[+] Starting simulation with a virtual Wi-Fi network...${NC}"
+  print_difficulty
   pull_missing_images
   LOG_FILE="dvd.log"
   {
@@ -445,7 +467,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
     echo -e "${CYAN}[+] Build Complete."
     echo -e "${CYAN}[+] Version: ${version}"
     echo -e "${CYAN}[+] Mode: ${sim_mode^^}"
-    echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}"
+    print_difficulty
     echo -e "${CYAN}------------------------------------------------------"
     echo -e "${CYAN}[+] - Virtual interface ${first_virtual_card_name}mon put into monitoring mode."
     echo -e "${CYAN}[+] - Virtual interface ${kali_interface} is available for regular wifi networking."
@@ -461,6 +483,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
 
 elif [[ "$wifi_simulation" == "n" ]]; then
   echo -e "${CYAN}[+] Starting simulation without virtual Wi-Fi...${NC}"
+  print_difficulty
   pull_missing_images
   LOG_FILE="dvd.log"
   {
@@ -475,7 +498,7 @@ elif [[ "$wifi_simulation" == "n" ]]; then
     echo -e "${CYAN}[+] Build Complete."
     echo -e "${CYAN}[+] Version: ${version}"
     echo -e "${CYAN}[+] Mode: ${sim_mode^^}"
-    echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}"
+    print_difficulty
     echo -e "${CYAN}------------------------------------------------------"
     echo -e "${CYAN}[+] Damn Vulnerable Drone Lab Environment is running..."
     echo -e "${CYAN}[+] Log file: dvd.log"

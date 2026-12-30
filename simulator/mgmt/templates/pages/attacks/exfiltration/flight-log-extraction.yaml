@@ -12,7 +12,10 @@ sections:
       The flight log extraction process involves collecting binary logs (BIN files) from an 
       ArduPilot/MAVLink drone. This can be achieved using tools like MAVProxy or pymavlink scripts. 
       After collecting the logs, they can be converted to a CSV format using pybinlog for easy viewing 
-      and analysis.
+      and analysis.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. On <code>medium</code> and <code>hard</code> the
+      drone ignores MAVLink that is not signed with its key, so you need to find that key first.
 
   - title: Resources
     content:

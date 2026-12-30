@@ -9,7 +9,7 @@ socat pty,link=/dev/ttyUSB0,raw,echo=0 unix-connect:/sockets/socket.sock &
 sleep 5
 
 # Echo starting message
-echo "Starting Companion Computer..."
+echo "Starting Companion Computer (difficulty: ${DIFFICULTY:-medium})..."
 
 # Start RTSP Stream interface/rtsp.py
 python3 /interface/rtsp.py &
@@ -34,8 +34,15 @@ MAVROS_NS_ARG=""
 if dpkg --compare-versions "$(dpkg-query -W -f='${Version}' ros-humble-mavros 2>/dev/null)" ge 2.17; then
     MAVROS_NS_ARG="namespace:=mavros"
 fi
+# On medium the drone only obeys signed MAVLink, which mavros can't produce, so
+# mavros_signer.py takes over 14560 and mavros moves behind it.
+FCU_URL="udp://:14560@"
+if [ "${DIFFICULTY:-medium}" = "medium" ]; then
+    python3 /interface/mavros_signer.py &
+    FCU_URL="udp://127.0.0.1:14561@"
+fi
 ros2 launch mavros apm.launch \
-    fcu_url:="udp://:14560@" \
+    fcu_url:="$FCU_URL" \
     config_yaml:="/etc/mavros/apm_config.yaml" \
     $MAVROS_NS_ARG \
     > /var/log/mavros.log 2>&1 &
