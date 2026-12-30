@@ -1,0 +1,28 @@
+title: MAVLink Signing Key Capture
+description: Capturing the drone's MAVLink signing key.
+breadcrumb:
+  - text: Attack Scenarios
+    link: /attacks
+  - text: Exfiltration
+  - text: MAVLink Signing Key Capture
+
+sections:
+  - title: Description
+    content: |
+      This scenario captures the key that the drone and its ground station use to sign MAVLink messages, so you can sign your own.<br><br>
+
+      <b>Difficulty:</b> run Damn Vulnerable Drone on <code>medium</code> for this scenario. See the Difficulty table in the README for the other levels.
+
+  - title: Resources
+    content:
+      - text: MAVLink Message Signing
+        link: https://mavlink.io/en/guide/message_signing.html
+      - text: SETUP_SIGNING message
+        link: https://mavlink.io/en/messages/common.html#SETUP_SIGNING
+
+  - title: Solution Guide
+    collapsible: true
+    steps:
+      - title: Walkthrough
+        description: |
+          See the <a href="https://github.com/nicholasaleks/Damn-Vulnerable-Drone/wiki/MAVLink-Signing-Key-Capture">MAVLink Signing Key Capture</a> page on the wiki.

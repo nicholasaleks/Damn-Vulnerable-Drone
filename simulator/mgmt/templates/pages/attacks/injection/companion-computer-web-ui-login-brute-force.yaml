@@ -1,5 +1,5 @@
 title: Companion Computer Web UI Login Brute Force
-description: Exeucting password brute force attacks on the companion computer web UI.
+description: Executing password brute force attacks on the companion computer web UI.
 breadcrumb:
   - text: Attack Scenarios
     link: /attacks
@@ -13,7 +13,7 @@ sections:
       Web UI located at <a href="http://localhost:3000">http://localhost:3000</a>. By following this guide, you will learn how to perform a password attack on a web-based 
       interface and understand the principles of brute-forcing.<br><br>
 
-      <b>Difficulty:</b> run Damn Vulnerable Drone on <code>medium</code> for this scenario. There is no login on <code>easy</code>, and the password is random on <code>hard</code>.
+      <b>Difficulty:</b> run Damn Vulnerable Drone on <code>medium</code> for this scenario.
   - title: Resources
     content:
       - text: Hydra
@@ -39,16 +39,16 @@ sections:
 
       - title: Step 4
         description: |
-          Run Hydra to perform the brute-force attack. We will assume the userame is `admin` and use our downloaded passwords.txt file to brute force the form field at http://localhost:3000/login.
+          Run Hydra to perform the brute-force attack. We will assume the username is `admin` and use our downloaded passwords.txt file to brute force the form field at http://localhost:3000/login.
 
-          ```hydra -l admin -P passwords.txt http-post-form "/login:username=^USER^&password=^PASS^:Invalid" -s 3000
+          ```hydra -f -l admin -P passwords.txt -s 3000 localhost http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid username or password"
           ```
 
       - title: Step 5
         description: |
           Review the results. Hydra will show you the correct username and password combination if it successfully cracks the login.
 
-          If successfully you should get the following output
+          If it succeeds, you should get the following output
 
           ```[3000][http-post-form] host: localhost   login: admin   password: cyberdrone
           ```

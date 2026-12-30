@@ -11,8 +11,7 @@ sections:
     content: |
       Changing the Return to Home (RTH) point of a drone involves sending the `SET_HOME_POSITION` command to update the coordinates used by the drone for its RTH feature. This guide demonstrates how to achieve this using pymavlink.<br><br>
 
-      <b>Difficulty:</b> these steps work as written on <code>easy</code>. On <code>medium</code> and <code>hard</code> the
-      drone ignores MAVLink that is not signed with its key, so you need to find that key first.
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. See the Difficulty table in the README for the other levels.
 
   - title: Resources
     content:
