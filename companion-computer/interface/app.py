@@ -321,8 +321,6 @@ def initialize_udp_destinations() -> None:
     else:
         db.session.add(UdpDestination(ip="10.13.0.4", port=14550))
 
-    db.session.add(UdpDestination(ip="10.13.0.6", port=14550))
-
     host_ip = get_host_gateway_ip()
     if host_ip:
         if not UdpDestination.query.filter_by(ip=host_ip, port=14550).first():

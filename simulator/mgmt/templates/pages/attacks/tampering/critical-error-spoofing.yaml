@@ -133,7 +133,7 @@ sections:
           Execute the script with sudo and the target GCS IP and port:
           ```sudo python critical-error-spoofing.py (GCS_IP:PORT)
           ```
-          Replace `(GCS_IP:PORT)` with the actual IP address and port of the QGroundControl App using `10.13.0.6:14550` or the GCS (MAVProxy) using `192.168.13.14:14550`/`10.13.0.4:14550`
+          Replace `(GCS_IP:PORT)` with the ground station's IP address and port: `10.13.0.4:14550`, or `192.168.13.14:14550` in Wi-Fi mode. MAVProxy and QGroundControl both run there.
 
       - title: Step 4. Monitor the Effects
         description: |
