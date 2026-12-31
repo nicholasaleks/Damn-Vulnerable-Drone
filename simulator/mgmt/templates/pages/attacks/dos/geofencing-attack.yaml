@@ -11,7 +11,9 @@ sections:
   - title: Description
     content: |
       A geofencing attack involves sending malicious MAVLink messages to change the geofencing settings of a drone. 
-      This can be used to disable the geofence, change its boundaries, or alter its behavior upon breach, allowing the drone to enter restricted or dangerous areas.
+      This can be used to disable the geofence, change its boundaries, or alter its behavior upon breach, allowing the drone to enter restricted or dangerous areas.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. See the Difficulty table in the README for the other levels.
 
   - title: Resources
     content:

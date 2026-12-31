@@ -34,6 +34,7 @@ services:
     volumes:
       - serial-uart-socket:/sockets
     environment:
+      - DIFFICULTY=${DIFFICULTY:-medium}
       - LITE=true
       - WIFI_ENABLED
       - ROS_DOMAIN_ID=42
@@ -48,6 +49,7 @@ services:
     container_name: ground-control-station-lite
     privileged: true
     environment:
+      - DIFFICULTY=${DIFFICULTY:-medium}
       - LITE=true
       - WIFI_MODE
       - DISPLAY=${DISPLAY}
@@ -78,6 +80,7 @@ services:
     image: n1ckaleks/damn-vulnerable-drone-simulator-lite:latest
     privileged: true
     environment:
+      - DIFFICULTY=${DIFFICULTY:-medium}
       - LITE=true
     volumes:
       - ./simulator/mgmt:/app/simulator/mgmt

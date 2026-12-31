@@ -45,7 +45,7 @@
                             </tr>
                             <tr>
                                 <td>Ground Control Station</td>
-                                <td>This component acts as the remote pilot's interface, providing mission planning capabilities, flight mapping, video streaming, and joystick control inputs. It communicates with the flight controller and companion computer over a simulated wireless MAVLink connection.</td>
+                                <td>This component acts as the remote pilot's interface, providing mission planning capabilities, flight mapping, video streaming, and joystick control inputs. It communicates with the flight controller and companion computer over a simulated wireless MAVLink connection. MAVProxy and QGroundControl both run here. To open QGroundControl, click Launch QGroundControl in the simulator console.</td>
                                 <td><p class="text-primary">10.13.0.4</p></td>
                                 <td><p class="text-primary">192.168.13.14</p></td>
                             </tr>
@@ -53,12 +53,6 @@
                                 <td>Simulator</td>
                                 <td>Gazebo provides a richly detailed 3D world where the physics of drone flight are accurately modeled. This allows for realistic simulations of how the drone would react to control inputs and environmental factors. It’s here that the rotors spin, and the virtual drone takes to the skies, all under the watchful control of the <a href="/" class="link">Simulator Management Web Console</a>. <div class="alert alert-danger">Warning: Try not to target the simulator directly as this may break Damn Vulnerable Drone</div></td>
                                 <td><p class="text-primary">10.13.0.5</p></td>
-                                <td><p class="text-primary">-</p></td>
-                            </tr>
-                            <tr>
-                                <td>QGroundControl (optional)</td>
-                                <td>QGroundControl is used for mission planning, UAV configuration, real-time monitoring, and data analysis. Users can create flight paths, adjust UAV settings, and monitor telemetry data during flights. It supports various UAV platforms and provides tools for safe and efficient UAV operations. <div class="alert alert-danger">Note: QGroundControl will only work on x86 architecture. Which is why it is an optional component for Damn Vulnerable Drone.</div></td>
-                                <td><p class="text-primary">10.13.0.6</p></td>
                                 <td><p class="text-primary">-</p></td>
                             </tr>
                         </table>

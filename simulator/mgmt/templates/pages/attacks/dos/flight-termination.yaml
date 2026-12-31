@@ -12,7 +12,9 @@ sections:
     content: |
       The Flight Termination involves sending the a command to the drone causing it to immediately terminate its current flight operation. 
       This command instructs the drone to immediately stop its flight, usually resulting in an abrupt landing 
-      or crash.
+      or crash.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. See the Difficulty table in the README for the other levels.
 
   - title: Resources
     content:

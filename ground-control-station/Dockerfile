@@ -62,8 +62,10 @@ COPY ground-control-station/stages/   /opt/gcs/stages/
 COPY ground-control-station/missions  /opt/gcs/missions/
 COPY ground-control-station/init      /init
 RUN chmod +x /init
+COPY ground-control-station/mavproxy_rcvbuf.py /usr/local/lib/python3.12/dist-packages/MAVProxy/modules/
 
 # Wireless configurations
+COPY ground-control-station/conf/wpa_supplicant_open.conf /etc/wpa_supplicant/wpa_supplicant_open.conf
 COPY ground-control-station/conf/wpa_supplicant_wep.conf  /etc/wpa_supplicant/wpa_supplicant_wep.conf
 COPY ground-control-station/conf/wpa_supplicant_wpa2.conf /etc/wpa_supplicant/wpa_supplicant_wpa2.conf
 
@@ -98,9 +100,9 @@ COPY --chown=gcs:gcs ground-control-station/launch_qgc.sh \
      /usr/local/bin/launch_qgc.sh
 RUN chmod +x /usr/local/bin/launch_qgc.sh
 
-# optional per-user QGC config
-COPY --chown=gcs:gcs ground-control-station/conf \
-     /home/gcs/.config/QGroundControl.org
+# QGC settings: connect through MAVProxy instead of straight to the drone
+COPY --chown=gcs:gcs ground-control-station/conf/QGroundControl.ini \
+     /home/gcs/.config/QGroundControl/QGroundControl.ini
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 7. Runtime

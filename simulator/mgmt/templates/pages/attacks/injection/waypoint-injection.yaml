@@ -9,7 +9,9 @@ breadcrumb:
 sections:
   - title: Description
     content: |
-      Injecting a waypoint to a drone's mission involves sending the `MISSION_ITEM` command to define the new waypoint's coordinates and parameters. This guide demonstrates how to achieve this using pymavlink.
+      Injecting a waypoint to a drone's mission involves sending the `MISSION_ITEM` command to define the new waypoint's coordinates and parameters. This guide demonstrates how to achieve this using pymavlink.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. See the Difficulty table in the README for the other levels.
 
   - title: Resources
     content:

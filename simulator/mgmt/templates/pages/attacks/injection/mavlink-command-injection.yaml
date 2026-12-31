@@ -10,7 +10,9 @@ sections:
   - title: Description
     content: |
       A MAVLink injection attack involves intercepting and injecting malicious MAVLink messages into the communication between a drone and its ground control station. 
-      This can be used to alter the behavior of the drone, such as changing its flight path, altering flight modes, or disrupting its operation.
+      This can be used to alter the behavior of the drone, such as changing its flight path, altering flight modes, or disrupting its operation.<br><br>
+
+      <b>Difficulty:</b> these steps work as written on <code>easy</code>. See the Difficulty table in the README for the other levels.
 
   - title: Resources
     content:

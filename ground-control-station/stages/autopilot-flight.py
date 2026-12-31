@@ -1,3 +1,4 @@
+from mavlink_signing import connect
 from pymavlink import mavutil
 import time
 
@@ -15,7 +16,7 @@ def connect_to_drone(connection_string, timeout=30, retries=5):
     for attempt in range(retries):
         try:
             print(f"Attempt {attempt+1} of {retries} to connect to drone")
-            master = mavutil.mavlink_connection(connection_string)
+            master = connect(connection_string, link_id=3)
             start_time = time.time()
 
             while True:

@@ -1,3 +1,4 @@
+from mavlink_signing import connect
 from pymavlink import mavutil
 import time
 
@@ -23,7 +24,7 @@ def set_mode_rtl(master):
 
 # Connect to the drone
 connection_string = "udp:0.0.0.0:14550"  # Replace with your connection string
-master = mavutil.mavlink_connection(connection_string)
+master = connect(connection_string, link_id=4)
 master.wait_heartbeat()
 print("Connected to drone")
 

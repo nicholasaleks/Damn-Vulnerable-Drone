@@ -35,7 +35,12 @@ Options:
   --mode [full|lite]     Choose simulator mode:
                            - full: 3D environment (GPU + drivers required)
                            - lite: no GPU, minimal requirements
-  --wifi [wpa2|wep]      Start with virtual drone Wi-Fi network
+  --difficulty [easy|medium|hard]
+                         Choose how well the drone is defended (default: medium).
+                         See the Difficulty table in Readme.md for details.
+                         Also starts the matching Wi-Fi network, unless
+                         --wifi or --no-wifi is given
+  --wifi [open|wep|wpa2] Start with virtual drone Wi-Fi network
   --no-wifi              Start without virtual Wi-Fi (instant access)
   -h, --help             Show this help and exit
 EOF
@@ -52,6 +57,7 @@ fi
 wifi_simulation=""
 wifi_mode=""
 sim_mode=""
+difficulty=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -62,11 +68,18 @@ while [[ $# -gt 0 ]]; do
       fi
       shift 2
       ;;
+    --difficulty)
+      difficulty="${2:-}"
+      if [[ ! "$difficulty" =~ ^(easy|medium|hard)$ ]]; then
+        echo "Error: --difficulty must be 'easy', 'medium' or 'hard'"; exit 1
+      fi
+      shift 2
+      ;;
     --wifi)
       wifi_simulation="y"
       wifi_mode="${2:-}"
-      if [[ -z "$wifi_mode" || ! "$wifi_mode" =~ ^(wpa2|wep)$ ]]; then
-        echo "Error: --wifi requires 'wpa2' or 'wep'"; exit 1
+      if [[ -z "$wifi_mode" || ! "$wifi_mode" =~ ^(open|wep|wpa2)$ ]]; then
+        echo "Error: --wifi requires 'open', 'wep' or 'wpa2'"; exit 1
       fi
       shift 2
       ;;
@@ -274,14 +287,35 @@ pull_missing_images() {
   fi
 }
 
+# Read by docker compose
+export DIFFICULTY="${difficulty:-medium}"
+case "$DIFFICULTY" in
+  easy)   difficulty_wifi="open" ;;
+  medium) difficulty_wifi="wep" ;;
+  hard)   difficulty_wifi="wpa2" ;;
+esac
+
+# --difficulty also picks the Wi-Fi, unless --wifi/--no-wifi already did
+if [[ -n "$difficulty" && -z "$wifi_simulation" ]]; then
+  if modinfo mac80211_hwsim >/dev/null 2>&1; then
+    wifi_simulation="y"
+    wifi_mode="$difficulty_wifi"
+  else
+    echo -e "${RED}[!] This system can't simulate Wi-Fi (no mac80211_hwsim); starting without it.${NC}"
+    wifi_simulation="n"
+  fi
+fi
+
 # Ask Wi-Fi if not set via args (only on Kali, to match original behavior)
 if [[ -z "$wifi_simulation" ]]; then
   if [[ "$OS_ID" == "kali" ]]; then
     read -rp "Start with virtual drone Wi-Fi network? [y/N]: " wifi_simulation
     if [[ "$wifi_simulation" =~ ^[Yy]$ ]]; then
-      read -rp "Wi-Fi mode (wep|wpa2): " wifi_mode
+      wifi_simulation="y"
+      read -rp "Wi-Fi mode (open|wep|wpa2) [default: match the difficulty]: " wifi_mode
+      wifi_mode="${wifi_mode:-$difficulty_wifi}"
       wifi_mode="$(echo "$wifi_mode" | tr '[:upper:]' '[:lower:]')"
-      [[ "$wifi_mode" =~ ^(wep|wpa2)$ ]] || { echo "Invalid Wi-Fi mode."; exit 1; }
+      [[ "$wifi_mode" =~ ^(open|wep|wpa2)$ ]] || { echo "Invalid Wi-Fi mode."; exit 1; }
     else
       wifi_simulation="n"
     fi
@@ -299,9 +333,20 @@ get_version() {
 }
 version="$(get_version)"
 
+# Only the level is shown, on purpose: what it allows is for users to discover,
+# or to look up in the README.
+print_difficulty() {
+  local source=""
+  [[ -z "$difficulty" ]] && source=" (default)"
+  echo -e "${CYAN}[+] Difficulty: ${DIFFICULTY^^}${source}"
+  echo -e "${CYAN}[+]   Details: see Difficulty in Readme.md"
+  echo -e "${CYAN}[+]   Change it with --difficulty easy|medium|hard${NC}"
+}
+
 # --- Launch paths ---
 if [[ "$wifi_simulation" == "y" ]]; then
   echo -e "${CYAN}[+] Starting simulation with a virtual Wi-Fi network...${NC}"
+  print_difficulty
   pull_missing_images
   LOG_FILE="dvd.log"
   {
@@ -365,10 +410,10 @@ if [[ "$wifi_simulation" == "y" ]]; then
     iw phy "$GCS_PHY_INTERFACE" set netns "$GCS_PID"
 
     echo -e "${CYAN}[+] Setting up Access Point on Companion Computer...${NC}"
-    if [[ "$wifi_mode" == "wpa2" ]]; then
-      export WIFI_MODE="wpa2"
-      docker cp "$SCRIPT_DIR/companion-computer/conf/hostapd_wpa2.conf" "$CC_CID":/etc/hostapd.conf
-      docker cp "$SCRIPT_DIR/ground-control-station/conf/wpa_supplicant_wpa2.conf" "$GCS_CID":/etc/wpa_supplicant/wpa_supplicant.conf
+    if [[ "$wifi_mode" == "wpa2" || "$wifi_mode" == "open" ]]; then
+      export WIFI_MODE="$wifi_mode"
+      docker cp "$SCRIPT_DIR/companion-computer/conf/hostapd_${wifi_mode}.conf" "$CC_CID":/etc/hostapd.conf
+      docker cp "$SCRIPT_DIR/ground-control-station/conf/wpa_supplicant_${wifi_mode}.conf" "$GCS_CID":/etc/wpa_supplicant/wpa_supplicant.conf
     elif [[ "$wifi_mode" == "wep" ]]; then
       unset WIFI_MODE
       docker cp "$SCRIPT_DIR/companion-computer/conf/hostapd_wep.conf" "$CC_CID":/etc/hostapd.conf
@@ -412,6 +457,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
     echo -e "${CYAN}[+] Build Complete."
     echo -e "${CYAN}[+] Version: ${version}"
     echo -e "${CYAN}[+] Mode: ${sim_mode^^}"
+    print_difficulty
     echo -e "${CYAN}------------------------------------------------------"
     echo -e "${CYAN}[+] - Virtual interface ${first_virtual_card_name}mon put into monitoring mode."
     echo -e "${CYAN}[+] - Virtual interface ${kali_interface} is available for regular wifi networking."
@@ -427,6 +473,7 @@ if [[ "$wifi_simulation" == "y" ]]; then
 
 elif [[ "$wifi_simulation" == "n" ]]; then
   echo -e "${CYAN}[+] Starting simulation without virtual Wi-Fi...${NC}"
+  print_difficulty
   pull_missing_images
   LOG_FILE="dvd.log"
   {
@@ -441,6 +488,7 @@ elif [[ "$wifi_simulation" == "n" ]]; then
     echo -e "${CYAN}[+] Build Complete."
     echo -e "${CYAN}[+] Version: ${version}"
     echo -e "${CYAN}[+] Mode: ${sim_mode^^}"
+    print_difficulty
     echo -e "${CYAN}------------------------------------------------------"
     echo -e "${CYAN}[+] Damn Vulnerable Drone Lab Environment is running..."
     echo -e "${CYAN}[+] Log file: dvd.log"

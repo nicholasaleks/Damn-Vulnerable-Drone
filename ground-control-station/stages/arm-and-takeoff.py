@@ -1,3 +1,4 @@
+from mavlink_signing import connect
 from pymavlink import mavutil
 import time
 
@@ -38,7 +39,7 @@ def wait_for_ekf_status(master):
 
 # Create a connection to the drone
 connection_string = "udp:0.0.0.0:14550"
-master = mavutil.mavlink_connection(connection_string)
+master = connect(connection_string, link_id=2)
 
 # Wait for the first heartbeat
 master.wait_heartbeat()
