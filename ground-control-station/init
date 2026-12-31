@@ -3,7 +3,10 @@
 # asterix is loaded on purpose: in MAVProxy 1.8.74 it listens on UDP 45454 and
 # unpickles untrusted datagrams (infected-drones MAVPROXY-01).
 # --load-module adds to the default modules rather than replacing them.
-spawn mavproxy.py --master=udp:0.0.0.0:14550 --load-module=asterix
+# QGroundControl connects to --out (conf/QGroundControl.ini). MAVProxy signs what
+# it forwards, so QGroundControl can fly the drone when MAVLink signing is on.
+# Loopback only: anything that reaches this port gets its commands signed.
+spawn mavproxy.py --master=udp:0.0.0.0:14550 --out=tcpin:127.0.0.1:5770 --load-module=asterix,rcvbuf
 # Interact with MAVProxy as needed
 set timeout -1
 expect "xxxxx"

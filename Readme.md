@@ -62,7 +62,7 @@ While the current Damn Vulnerable Drone setup doesn't mirror every drone archite
 - **Simulated Wireless Networking**: Simulated Wifi (802.11) interfaces to practice wireless drone attacks.
 - **Onboard Camera Streaming & Gimbal**: Simulated RTSP drone onboard camera stream with gimbal and companion computer integration.
 - **Companion Computer Web Interface**: Companion Computer configuration management via web interface and simulated serial connection to Flight Controller.
-- **QGroundControl/MAVProxy Integration**: One-click QGroundControl UI launching (only supported on x86 architecture) with MAVProxy GCS integration.
+- **QGroundControl/MAVProxy Integration**: One-click QGroundControl UI launching (x86 and arm64) with MAVProxy GCS integration.
 - **MAVLink Router Integration**: Telemetry forwarding via MAVLink Router on the Companion Computer Web Interface.
 - **Dynamic Flight Logging**: Fully dynamic Ardupilot flight bin logs stored on a simulated SD Card.
 - **Management Web Console**: Simple to use simulator management web console used to trigger scenarios and drone flight states.
@@ -261,7 +261,7 @@ Medium is the default. The startup log shows the level you are running, with bot
 
 With Docker Compose, set it as an environment variable: `DIFFICULTY=easy docker compose up --build`
 
-On Medium and Hard, QGroundControl shows telemetry but can't control the drone until you add the signing key to it. Add it as a raw hex key: the SHA-256 of the signing passphrase.
+QGroundControl works on every level with no setup: click **Launch QGroundControl** in the simulator console. If you run your own copy outside the lab, on Medium and Hard it can't control the drone until you give it the signing key as a raw hex key (the SHA-256 of the signing passphrase).
 
 On Hard, the web password and the signing passphrase are generated on first boot. If you are running the lab for others, read them with:
 

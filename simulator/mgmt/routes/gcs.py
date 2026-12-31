@@ -58,7 +58,9 @@ def open_qgc():
             if rc != 0:
                 return make_response(f"{error_txt}: {script_path}", 400)
 
-        rc, _ = container.exec_run("pgrep -u gcs -f QGroundControl")
+        # Every run leaves a defunct AppImage process behind, because PID 1 in
+        # that container (expect) never reaps it. -r counts live ones only.
+        rc, _ = container.exec_run("pgrep -u gcs -r D,R,S -f QGroundControl")
         if rc == 0:
             return make_response("QGroundControl is already running", 200)
 
